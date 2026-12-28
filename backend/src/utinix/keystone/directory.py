@@ -40,22 +40,14 @@ def group_paths(raw: Iterable[object]) -> frozenset[str]:
     return frozenset(g for g in raw if isinstance(g, str) and _PATH.fullmatch(g))
 
 
-@dataclass(frozen=True, slots=True)
-class DirectoryUser:
-    """One person as the directory has them now. `groups` are full paths."""
-
-    subject: str
-    enabled: bool
-    groups: frozenset[str]
-
-
 class Directory(Protocol):
-    """The organisation's directory, read over a back channel."""
+    """The organisation's directory, read over a back channel (`relay.keycloak_directory`)."""
 
-    async def find(self, subject: str) -> DirectoryUser | None:
-        """The person with this subject; None only if the directory says there is none.
+    async def groups_of(self, subject: str) -> frozenset[str] | None:
+        """The full group paths of this person now, or None if they are disabled or not there.
 
-        Raises `ConnectionError` when it cannot be reached or refuses this client.
+        None signs the person out, so it needs a clear answer: `ConnectionError` when the
+        directory cannot be reached, refuses this client or answers nonsense.
         """
         ...
 
@@ -92,12 +84,12 @@ async def sync_directory(
     complete = True
     try:
         for subject in sorted(await store.live_subjects(org_id)):
-            user = await directory.find(subject)
-            if user is None or not user.enabled:
+            groups = await directory.groups_of(subject)
+            if groups is None:
                 await store.end_user_sessions(org_id, subject)
                 signed_out += 1
             else:
-                await store.sync_groups(org_id, subject, user.groups)
+                await store.sync_groups(org_id, subject, group_paths(groups))
                 synced += 1
     except ConnectionError:
         complete = False
@@ -131,7 +123,6 @@ async def run_directory_sync(
 __all__ = [
     "Directory",
     "DirectorySyncStore",
-    "DirectoryUser",
     "SyncReport",
     "group_paths",
     "run_directory_sync",

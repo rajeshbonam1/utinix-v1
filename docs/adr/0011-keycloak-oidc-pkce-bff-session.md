@@ -57,8 +57,9 @@ Keycloak brokers sign-in; the API is a backend-for-frontend.
    directory groups, and ends the sessions of anyone disabled or gone. It never writes
    `app_user.status`: a user kept out by a status this job set would stay out after Keycloak
    enables them again, since sign-in refuses them and the job looks only at live sessions. When
-   Keycloak cannot be reached the job changes nothing. Until it runs, the rows change only at
-   sign-in.
+   Keycloak cannot be reached the job changes nothing. It reads Keycloak's Admin API
+   (`relay/keycloak_directory.py`) as a service account of its own that holds only `view-users`.
+   Until it runs, the rows change only at sign-in.
 10. **Sign-in levels (AD-SH-01).** A sign-in proves one of three levels: `pwd` (password), `mfa`
     (password and an authenticator code) or `phr` (a security key or passkey). `/auth/login`
     asks the provider for the level the app needs (`acr_values`; `max_age=0` for `phr`, so the

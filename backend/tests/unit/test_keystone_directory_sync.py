@@ -12,7 +12,6 @@ import pytest
 
 from tests.unit.test_keystone import CONFIG, client, setup, sign_in
 from utinix.keystone import (
-    DirectoryUser,
     SyncReport,
     group_paths,
     run_directory_sync,
@@ -25,8 +24,8 @@ HR = "KP00047"  # hr-staff: all-staff and hr at sign-in
 PATHS = {"/all-staff": "all-staff", "/hr": "hr", "/north/billing": "commercial"}
 
 
-def person(*groups: str, subject: str = HR, enabled: bool = True) -> dict[str, DirectoryUser]:
-    return {subject: DirectoryUser(subject, enabled, frozenset(groups))}
+def person(*groups: str) -> dict[str, frozenset[str]]:
+    return {HR: frozenset(groups)}
 
 
 async def groups_of(http: httpx.AsyncClient) -> list[str]:
@@ -46,16 +45,13 @@ async def test_a_group_removed_in_the_directory_is_gone_on_the_next_request() ->
     assert report == SyncReport(synced=1, signed_out=0, complete=True)
 
 
-@pytest.mark.parametrize("directory", [person("/hr", enabled=False), {}], ids=["disabled", "gone"])
-async def test_someone_disabled_or_gone_is_signed_out_and_can_return(
-    directory: dict[str, DirectoryUser],
-) -> None:
+async def test_someone_disabled_or_gone_is_signed_out_and_can_return() -> None:
     provider, sessions, keystone = setup()
     store = FakeDirectorySyncStore(sessions, PATHS)
     async with client(keystone) as first, client(keystone) as second:  # two browsers
         await sign_in(first, provider, "hr-staff")
         await sign_in(second, provider, "hr-staff")
-        report = await sync_directory(ORG, FakeDirectory(directory), store)
+        report = await sync_directory(ORG, FakeDirectory(), store)
         assert (await first.get("/api/v1/me")).status_code == 401
         assert (await second.get("/api/v1/me")).status_code == 401
         # Enabled again: the next sign-in just works, no status is left behind.

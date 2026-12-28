@@ -16,7 +16,6 @@ from utinix.keystone.access import (
 from utinix.keystone.directory import (
     Directory,
     DirectorySyncStore,
-    DirectoryUser,
     SyncReport,
     group_paths,
     run_directory_sync,
@@ -34,7 +33,6 @@ __all__ = [
     "AppPolicy",
     "Directory",
     "DirectorySyncStore",
-    "DirectoryUser",
     "Keystone",
     "KeystoneConfig",
     "Level",

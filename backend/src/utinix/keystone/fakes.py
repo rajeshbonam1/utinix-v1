@@ -11,7 +11,6 @@ import time
 from dataclasses import dataclass, field, replace
 from uuid import UUID
 
-from utinix.keystone.directory import DirectoryUser
 from utinix.vault.fakes import FakeSessionStore
 
 
@@ -86,15 +85,15 @@ class FakeOidcProvider:
 
 @dataclass
 class FakeDirectory:
-    """A `Directory` in memory. `down` plays an outage."""
+    """A `Directory` in memory: each enabled person's group paths. `down` plays an outage."""
 
-    users: dict[str, DirectoryUser] = field(default_factory=lambda: {})
+    people: dict[str, frozenset[str]] = field(default_factory=lambda: {})
     down: bool = False
 
-    async def find(self, subject: str) -> DirectoryUser | None:
+    async def groups_of(self, subject: str) -> frozenset[str] | None:
         if self.down:
             raise ConnectionError("the directory is down")
-        return self.users.get(subject)
+        return self.people.get(subject)
 
 
 @dataclass
